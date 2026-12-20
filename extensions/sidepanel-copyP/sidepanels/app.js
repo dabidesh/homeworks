@@ -8,36 +8,41 @@ delete window.module; */
 // Type "Hello World".
 //robot.typeString("Hello World");
 
-main.onclick = (e) => {
-  if (e.target.tagName == 'BUTTON' && e.target.id != "showInputsButtonId") {
-    const inputEl = e.target.nextSibling.nextSibling;
-    copyId(inputEl);
-    //const text = e.target.nextSibling.nextSibling.value;
-    //await ks.sendText(text);
-    //ks.sendText('34');
-    //ks.sendKeys(['a', 'b', 'c']);
-    //robot.typeString(text);
+const mainEl = document.getElementById('main');
+const showInputsButton = document.getElementById('showInputsButtonId');
+let inputsVisible = false;
+
+mainEl.addEventListener('click', (e) => {
+  const button = e.target instanceof Element ? e.target.closest('button') : null;
+  if (button && mainEl.contains(button) && button.id !== 'showInputsButtonId') {
+    const inputEl = button.nextElementSibling;
+    if (inputEl instanceof HTMLInputElement || inputEl instanceof HTMLTextAreaElement) {
+      copyId(inputEl).catch(error => console.error('Could not copy text:', error));
+    }
   }
-};
-function copyId(el) {
+});
+
+async function copyId(el) {
   el.select();
-  document.execCommand('copy');
+  if (navigator.clipboard?.writeText) {
+    try {
+      await navigator.clipboard.writeText(el.value);
+      return;
+    } catch (error) {
+      console.warn('Clipboard API failed; trying the legacy copy command.', error);
+    }
+  }
+
+  if (!document.execCommand('copy')) {
+    throw new Error('The browser could not copy the selected text.');
+  }
 }
 
 const showInputs = () => {
-  const input = document.querySelector('input');
-  const style = window.getComputedStyle(input);
-  const width = style.getPropertyValue('width');
-  if (width == '1px') {
-    [...document.querySelectorAll('input, textarea')].forEach(e => {
-      e.style.width = 'auto';
-    });
-  }
-  else {
-    [...document.querySelectorAll('input, textarea')].forEach(e => {
-      e.style.width = '1px';
-    });
-  }
+  inputsVisible = !inputsVisible;
+  document.querySelectorAll('input[type="text"], textarea').forEach(field => {
+    field.style.width = inputsVisible ? 'auto' : '1px';
+  });
 };
 
-showInputsButtonId.onclick = () => showInputs();
+showInputsButton.addEventListener('click', showInputs);
